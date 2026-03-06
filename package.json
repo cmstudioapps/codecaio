@@ -1,0 +1,36 @@
+{
+  "name": "codecaio",
+  "version": "1.0.1",
+  "type": "module",
+  "description": "Biblioteca para extrair informações de código JavaScript",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "xcode.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=12.22.0"
+  },
+  "scripts": {
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "@babel/generator": "^7.23.0",
+    "@babel/parser": "^7.23.0",
+    "@babel/traverse": "^7.23.0",
+    "@babel/types": "^7.23.0"
+  },
+  "keywords": [
+    "parser",
+    "javascript",
+    "ast",
+    "code-analysis"
+  ],
+  "author": "",
+  "license": "MIT"
+}

@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>codecaio — Documentação</title>
+    <meta
+      name="description"
+      content="Documentação da biblioteca codecaio para extrair informações de código JavaScript via AST."
+    />
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --panel: #0f1623;
+        --panel2: #0c1220;
+        --text: #e6edf6;
+        --muted: #a7b2c3;
+        --faint: #6b7890;
+        --border: #1f2a3b;
+        --accent: #7c5cff;
+        --accent2: #22c55e;
+        --danger: #ff4d6d;
+        --warning: #f59e0b;
+        --codebg: #0a0f1a;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        --radius: 14px;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+          "Courier New", monospace;
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+          "Apple Color Emoji", "Segoe UI Emoji";
+      }
+
+      :root[data-theme="light"] {
+        --bg: #f6f7fb;
+        --panel: #ffffff;
+        --panel2: #f1f3f9;
+        --text: #0e1525;
+        --muted: #3c4961;
+        --faint: #64718b;
+        --border: #d9deea;
+        --accent: #5b5cff;
+        --accent2: #15803d;
+        --danger: #e11d48;
+        --warning: #b45309;
+        --codebg: #0b1020;
+        --shadow: 0 10px 30px rgba(12, 20, 36, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 18% 12%, rgba(124, 92, 255, 0.28), transparent 55%),
+          radial-gradient(800px 500px at 72% 18%, rgba(34, 197, 94, 0.16), transparent 55%),
+          radial-gradient(700px 420px at 65% 82%, rgba(245, 158, 11, 0.12), transparent 55%),
+          var(--bg);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(11, 15, 23, 0.55);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      :root[data-theme="light"] .topbar {
+        background: rgba(246, 247, 251, 0.7);
+      }
+
+      .topbar-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 180px;
+      }
+
+      .logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(124, 92, 255, 1), rgba(34, 197, 94, 1));
+        box-shadow: 0 10px 25px rgba(124, 92, 255, 0.25);
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 14px;
+        letter-spacing: 0.2px;
+      }
+
+      .brand small {
+        display: block;
+        margin-top: 1px;
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 12px;
+      }
+
+      .search {
+        flex: 1;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .search input {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.75);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+      }
+
+      :root[data-theme="light"] .search input {
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.75);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 9px 10px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+
+      :root[data-theme="light"] .btn {
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      .btn:hover {
+        border-color: rgba(124, 92, 255, 0.55);
+      }
+
+      .btn:focus-visible,
+      .search input:focus-visible {
+        outline: 2px solid rgba(124, 92, 255, 0.55);
+        outline-offset: 2px;
+      }
+
+      .layout {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        gap: 18px;
+      }
+
+      .panel {
+        background: linear-gradient(180deg, rgba(15, 22, 35, 0.82), rgba(12, 18, 32, 0.72));
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      :root[data-theme="light"] .panel {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(241, 243, 249, 0.7));
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 72px;
+        height: calc(100vh - 92px);
+        overflow: auto;
+      }
+
+      .sidebar-inner {
+        padding: 14px;
+      }
+
+      .nav-title {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin: 6px 8px 10px;
+      }
+
+      .nav a {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 10px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        color: var(--text);
+      }
+
+      .nav a:hover {
+        text-decoration: none;
+        border-color: rgba(124, 92, 255, 0.35);
+        background: rgba(124, 92, 255, 0.08);
+      }
+
+      .nav a small {
+        color: var(--faint);
+        font-weight: 700;
+        font-size: 11px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.55);
+        padding: 5px 10px;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 8px;
+      }
+
+      :root[data-theme="light"] .chip {
+        background: rgba(255, 255, 255, 0.8);
+      }
+
+      .main {
+        padding: 20px;
+      }
+
+      .hero {
+        padding: 18px;
+        border-radius: calc(var(--radius) + 2px);
+        background:
+          radial-gradient(900px 250px at 10% 10%, rgba(124, 92, 255, 0.22), transparent 55%),
+          radial-gradient(700px 250px at 75% 0%, rgba(34, 197, 94, 0.15), transparent 55%),
+          rgba(12, 18, 32, 0.35);
+        border: 1px solid rgba(124, 92, 255, 0.15);
+      }
+
+      :root[data-theme="light"] .hero {
+        background:
+          radial-gradient(900px 250px at 10% 10%, rgba(124, 92, 255, 0.15), transparent 55%),
+          radial-gradient(700px 250px at 75% 0%, rgba(34, 197, 94, 0.12), transparent 55%),
+          rgba(255, 255, 255, 0.65);
+      }
+
+      .hero h2 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+
+      .hero p {
+        margin: 0 0 14px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: rgba(15, 22, 35, 0.55);
+      }
+
+      :root[data-theme="light"] .card {
+        background: rgba(255, 255, 255, 0.82);
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      .section {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px dashed rgba(107, 120, 144, 0.28);
+      }
+
+      .section h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+
+      .section h3 {
+        margin: 18px 0 10px;
+        font-size: 15px;
+      }
+
+      .section p,
+      .section li {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .section ul {
+        margin: 8px 0 0 18px;
+      }
+
+      .callout {
+        margin: 12px 0;
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.5);
+      }
+
+      :root[data-theme="light"] .callout {
+        background: rgba(255, 255, 255, 0.75);
+      }
+
+      .callout strong {
+        color: var(--text);
+      }
+
+      .callout.warning {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.08);
+      }
+
+      .callout.danger {
+        border-color: rgba(255, 77, 109, 0.35);
+        background: rgba(255, 77, 109, 0.08);
+      }
+
+      .kbd {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 2px 7px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.55);
+        color: var(--text);
+      }
+
+      :root[data-theme="light"] .kbd {
+        background: rgba(255, 255, 255, 0.85);
+      }
+
+      pre {
+        margin: 10px 0;
+        padding: 12px 12px;
+        background: var(--codebg);
+        border-radius: var(--radius);
+        border: 1px solid rgba(124, 92, 255, 0.18);
+        overflow: auto;
+        position: relative;
+      }
+
+      pre code {
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.55;
+        color: #e8eefb;
+      }
+
+      .copy {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        border-radius: 10px;
+        padding: 7px 9px;
+        font-size: 12px;
+      }
+
+      .api {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .method {
+        padding: 14px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: rgba(15, 22, 35, 0.45);
+      }
+
+      :root[data-theme="light"] .method {
+        background: rgba(255, 255, 255, 0.78);
+      }
+
+      .method h4 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .sig {
+        font-family: var(--mono);
+        font-size: 13px;
+        color: var(--text);
+      }
+
+      .badge {
+        font-family: var(--mono);
+        font-size: 11px;
+        border: 1px solid var(--border);
+        padding: 4px 8px;
+        border-radius: 999px;
+        color: var(--muted);
+        background: rgba(15, 22, 35, 0.55);
+        white-space: nowrap;
+      }
+
+      :root[data-theme="light"] .badge {
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0;
+        overflow: hidden;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 10px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      th {
+        color: var(--text);
+        background: rgba(124, 92, 255, 0.08);
+      }
+
+      .footer {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px dashed rgba(107, 120, 144, 0.28);
+        color: var(--faint);
+        font-size: 12px;
+      }
+
+      .mobile-only {
+        display: none;
+      }
+
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          position: relative;
+          top: 0;
+          height: auto;
+          overflow: visible;
+        }
+
+        .mobile-only {
+          display: inline-flex;
+        }
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <a class="brand" href="#top" aria-label="Ir para o início">
+          <span class="logo" aria-hidden="true"></span>
+          <span>
+            <h1>codecaio</h1>
+            <small>Documentação (HTML)</small>
+          </span>
+        </a>
+
+        <div class="search" role="search">
+          <input
+            id="q"
+            type="search"
+            placeholder="Buscar na documentação… (ex: apis, keys, imports)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Buscar na documentação"
+          />
+          <button id="toggleNav" class="btn mobile-only" type="button" aria-expanded="true">
+            Sumário
+          </button>
+          <button id="theme" class="btn" type="button" aria-label="Alternar tema">
+            Tema
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="top" class="layout" role="main">
+      <aside id="sidebar" class="panel sidebar" aria-label="Sumário">
+        <div class="sidebar-inner">
+          <div class="nav-title">Sumário</div>
+          <nav class="nav" id="nav">
+            <a href="#visao-geral"><span>Visão geral</span><small>01</small></a>
+            <a href="#instalacao"><span>Instalação</span><small>02</small></a>
+            <a href="#quickstart"><span>Quickstart</span><small>03</small></a>
+            <a href="#conceitos"><span>Conceitos</span><small>04</small></a>
+            <a href="#api"><span>API (referência)</span><small>05</small></a>
+            <a href="#exemplos"><span>Exemplos práticos</span><small>06</small></a>
+            <a href="#limitacoes"><span>Limitações</span><small>07</small></a>
+            <a href="#faq"><span>FAQ</span><small>08</small></a>
+          </nav>
+
+          <div class="section">
+            <div class="nav-title">Atalhos</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 6px 0">
+              <span class="chip"><span class="kbd">/</span> buscar</span>
+              <span class="chip"><span class="kbd">g</span> <span class="kbd">h</span> início</span>
+              <span class="chip"><span class="kbd">g</span> <span class="kbd">a</span> API</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <article class="panel main">
+        <section class="hero" aria-label="Resumo">
+          <h2>Extraia sinais úteis do seu código JavaScript</h2>
+          <p>
+            <strong>codecaio</strong> analisa código JS via AST (Babel) e retorna informações como
+            variáveis, funções, imports/exports, chamadas de função e possíveis rotas/chaves expostas
+            (fetch/axios).
+          </p>
+          <div class="grid" role="list">
+            <div class="card" role="listitem">
+              <h3>Feito para auditoria rápida</h3>
+              <p>Ajuda a identificar chamadas de API, padrões e possíveis segredos hardcoded.</p>
+            </div>
+            <div class="card" role="listitem">
+              <h3>API simples</h3>
+              <p>Chame <span class="sig">parse(code)</span> e use métodos como <span class="sig">keys()</span> e <span class="sig">apis()</span>.</p>
+            </div>
+            <div class="card" role="listitem">
+              <h3>Sem configuração</h3>
+              <p>Pronto para usar em scripts Node. Suporta parsing com plugins: JSX, TS e classProperties.</p>
+            </div>
+            <div class="card" role="listitem">
+              <h3>Resultados rastreáveis</h3>
+              <p>Vários métodos retornam a <em>linha</em> e o <em>trecho de código</em> associado.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="visao-geral" class="section">
+          <h2>Visão geral</h2>
+          <p>
+            Use a biblioteca quando você precisa “varrer” um trecho (ou arquivo) de JavaScript e
+            obter um resumo: onde declara variáveis, quais funções existem, o que é importado/exportado,
+            quais chamadas são feitas, e se há padrões suspeitos como <span class="sig">api_key</span>,
+            <span class="sig">token</span> ou strings longas.
+          </p>
+
+          <div class="callout warning">
+            <strong>Nota:</strong> <span>Detecção de chaves é heurística.</span>
+            <span>Use como alerta, não como “prova” — sempre confirme manualmente.</span>
+          </div>
+        </section>
+
+        <section id="instalacao" class="section">
+          <h2>Instalação</h2>
+          <p>Instale via npm e importe como ES Module.</p>
+          <pre><button class="btn copy" data-copy="npm i codecaio">Copiar</button><code>npm i codecaio</code></pre>
+          <div class="callout">
+            <strong>Requisito:</strong> Node <span class="sig">&gt;= 12.22.0</span> (conforme <span class="sig">package.json</span>).
+          </div>
+        </section>
+
+        <section id="quickstart" class="section">
+          <h2>Quickstart</h2>
+          <p>Crie uma instância do parser e chame os métodos desejados.</p>
+          <pre><button class="btn copy" data-copy="import parse from 'codecaio';\n\nconst parser = parse('const API_KEY = \"abc123\";');\n\nconsole.log(parser.vars());\nconsole.log(parser.keys());">Copiar</button><code>import parse from 'codecaio';
+
+const parser = parse('const API_KEY = "abc123";');
+
+console.log(parser.vars());
+console.log(parser.keys());</code></pre>
+
+          <p>
+            Dica: para buscar rapidamente no HTML, pressione <span class="kbd">/</span> e digite.
+          </p>
+        </section>
+
+        <section id="conceitos" class="section">
+          <h2>Conceitos</h2>
+          <h3>O que é AST (bem resumido)?</h3>
+          <p>
+            AST é a “árvore” que representa a estrutura do código. A biblioteca usa o Babel Parser para
+            transformar o texto em AST e, em seguida, atravessa a árvore para encontrar nós de interesse
+            (declarações de variáveis, chamadas, imports/exports, etc.).
+          </p>
+
+          <h3>O que a biblioteca tenta identificar?</h3>
+          <ul>
+            <li><strong>Variáveis</strong> (linhas com <span class="sig">VariableDeclarator</span>).</li>
+            <li><strong>Chamadas de função</strong> (inclui <span class="sig">obj.metodo()</span> via geração de código).</li>
+            <li><strong>Chamadas HTTP</strong> via <span class="sig">fetch()</span> e <span class="sig">axios.get/post/put/delete/patch()</span>.</li>
+            <li><strong>Rotas</strong> derivadas das URLs detectadas nas chamadas HTTP.</li>
+            <li><strong>Possíveis chaves/segredos</strong> via padrões (token/secret/password/etc.).</li>
+            <li><strong>Funções</strong> (declaration + function/arrow em variável).</li>
+            <li><strong>Imports/Exports</strong> (named/default).</li>
+          </ul>
+
+          <div class="callout danger">
+            <strong>Privacidade:</strong>
+            <span>se você estiver analisando código sensível, evite registrar/armazenar resultados com segredos em logs.</span>
+          </div>
+        </section>
+
+        <section id="api" class="section">
+          <h2>API (referência)</h2>
+          <p>
+            A entrada principal é a função <span class="sig">parse(code: string)</span>, que retorna
+            uma instância de <span class="sig">CodeParser</span>.
+          </p>
+
+          <div class="method" data-keywords="parse factory codeparser">
+            <h4>
+              <span class="sig" id="parse">parse(code: string) → CodeParser</span>
+              <span class="badge">fábrica</span>
+            </h4>
+            <p>Cria o parser e mantém o código internamente. O parse da AST é feito sob demanda.</p>
+          </div>
+
+          <div class="api" aria-label="Métodos do CodeParser">
+            <div class="method" data-keywords="vars variaveis variable declarator">
+              <h4>
+                <span class="sig" id="vars">CodeParser#vars() → string[]</span>
+                <span class="badge">linhas</span>
+              </h4>
+              <p>Retorna as linhas (sem duplicação) que contêm declarações de variáveis.</p>
+              <pre><button class="btn copy" data-copy="const parser = parse('const a = 1;\\nlet b = 2;');\nconsole.log(parser.vars());">Copiar</button><code>const parser = parse('const a = 1;\nlet b = 2;');
+console.log(parser.vars());</code></pre>
+            </div>
+
+            <div class="method" data-keywords="calls callsexpression chamadas functionname">
+              <h4>
+                <span class="sig" id="calls">CodeParser#calls(functionName?: string) → { name, line, code }[]</span>
+                <span class="badge">rastreamento</span>
+              </h4>
+              <p>
+                Lista chamadas encontradas. Se <span class="sig">functionName</span> for informado,
+                filtra pelo nome (ex: <span class="sig">fetch</span>, <span class="sig">axios.get</span>).
+              </p>
+              <table aria-label="Estrutura do retorno de calls">
+                <thead>
+                  <tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="sig">name</span></td><td>string</td><td>Nome do callee (pode ser <span class="sig">obj.metodo</span>).</td></tr>
+                  <tr><td><span class="sig">line</span></td><td>number</td><td>Linha onde a chamada começa.</td></tr>
+                  <tr><td><span class="sig">code</span></td><td>string</td><td>Código gerado do nó (Babel generator).</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="method" data-keywords="apis fetch axios http get post put delete patch">
+              <h4>
+                <span class="sig" id="apis">CodeParser#apis() → { type, method?, url, line, code }[]</span>
+                <span class="badge">HTTP</span>
+              </h4>
+              <p>
+                Detecta chamadas <span class="sig">fetch()</span> e <span class="sig">axios.&lt;método&gt;()</span>.
+                A URL é extraída do primeiro argumento (string, template literal, ou expressão).
+              </p>
+              <div class="callout">
+                <strong>Observação:</strong>
+                <span>
+                  Em template literals, a URL pode aparecer com placeholder <span class="sig">${...}</span>
+                  (ex: <span class="sig">"/users/${...}"</span>).
+                </span>
+              </div>
+            </div>
+
+            <div class="method" data-keywords="routes rotas url endpoints">
+              <h4>
+                <span class="sig" id="routes">CodeParser#routes() → string[]</span>
+                <span class="badge">dedução</span>
+              </h4>
+              <p>
+                Deriva um conjunto de rotas a partir das URLs detectadas em <span class="sig">apis()</span>.
+                Retorna apenas valores únicos.
+              </p>
+            </div>
+
+            <div class="method" data-keywords="keys secrets token password auth api_key">
+              <h4>
+                <span class="sig" id="keys">CodeParser#keys() → { line, content, match, type }[]</span>
+                <span class="badge">heurística</span>
+              </h4>
+              <p>
+                Varre o texto linha a linha usando padrões (regex) para encontrar possíveis segredos:
+                strings longas e nomes como <span class="sig">apiKey</span>, <span class="sig">secret</span>,
+                <span class="sig">token</span>, <span class="sig">password</span> e <span class="sig">auth</span>.
+              </p>
+              <table aria-label="Estrutura do retorno de keys">
+                <thead>
+                  <tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="sig">line</span></td><td>number</td><td>Número da linha.</td></tr>
+                  <tr><td><span class="sig">content</span></td><td>string</td><td>Linha completa (trim).</td></tr>
+                  <tr><td><span class="sig">match</span></td><td>string</td><td>Trecho que casou com a regex.</td></tr>
+                  <tr><td><span class="sig">type</span></td><td>string</td><td>Classificação simples (API Key, Secret, Token, etc.).</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="method" data-keywords="funcs functions function arrow declaration expression">
+              <h4>
+                <span class="sig" id="funcs">CodeParser#funcs() → { name, params, line, code }[]</span>
+                <span class="badge">AST</span>
+              </h4>
+              <p>
+                Lista funções declaradas e funções atribuídas a variáveis (function/arrow). Retorna o nome,
+                parâmetros, linha e código gerado.
+              </p>
+            </div>
+
+            <div class="method" data-keywords="imports import importdeclaration namespace default named">
+              <h4>
+                <span class="sig" id="imports">CodeParser#imports() → { source, specifiers, line, code }[]</span>
+                <span class="badge">módulos</span>
+              </h4>
+              <p>Lista imports e seus specifiers (default/named/namespace).</p>
+            </div>
+
+            <div class="method" data-keywords="exports export named default">
+              <h4>
+                <span class="sig" id="exports">CodeParser#exports() → { type, declarations?, declaration?, line, code }[]</span>
+                <span class="badge">módulos</span>
+              </h4>
+              <p>Lista exports named e default com linha e trecho de código.</p>
+            </div>
+
+            <div class="method" data-keywords="has includes regex pattern">
+              <h4>
+                <span class="sig" id="has">CodeParser#has(pattern: string | RegExp) → boolean</span>
+                <span class="badge">texto</span>
+              </h4>
+              <p>
+                Retorna <span class="sig">true</span> se o padrão existir no código (por substring ou regex).
+              </p>
+            </div>
+
+            <div class="method" data-keywords="lines line range start end">
+              <h4>
+                <span class="sig" id="lines">CodeParser#lines(start: number, end?: number) → string</span>
+                <span class="badge">util</span>
+              </h4>
+              <p>
+                Retorna uma linha específica (se <span class="sig">end</span> não for passado) ou um intervalo
+                (<span class="sig">start</span>…<span class="sig">end</span>).
+              </p>
+            </div>
+
+            <div class="method" data-keywords="code property full original raw source">
+              <h4>
+                <span class="sig" id="code">CodeParser#code → string</span>
+                <span class="badge">propriedade</span>
+              </h4>
+              <p>
+                O código original fica disponível diretamente em <span class="sig">parser.code</span>.
+                (Útil para logs e debug — com cuidado para não vazar segredos.)
+              </p>
+            </div>
+
+            <div class="method" data-keywords="allLines split lines array raw">
+              <h4>
+                <span class="sig" id="allLines">CodeParser#allLines() → string[]</span>
+                <span class="badge">raw</span>
+              </h4>
+              <p>Retorna o array de linhas do código.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="exemplos" class="section">
+          <h2>Exemplos práticos</h2>
+
+          <h3>1) Ler um arquivo e analisar</h3>
+          <pre><button class="btn copy" data-copy="import fs from 'node:fs';\nimport parse from 'codecaio';\n\nconst code = fs.readFileSync('src/app.js', 'utf8');\nconst p = parse(code);\n\nconsole.log('Rotas:', p.routes());\nconsole.log('Chaves:', p.keys());">Copiar</button><code>import fs from 'node:fs';
+import parse from 'codecaio';
+
+const code = fs.readFileSync('src/app.js', 'utf8');
+const p = parse(code);
+
+console.log('Rotas:', p.routes());
+console.log('Chaves:', p.keys());</code></pre>
+
+          <h3>2) Filtrar chamadas específicas</h3>
+          <pre><button class="btn copy" data-copy="import parse from 'codecaio';\n\nconst p = parse('fetch(\"/ping\"); axios.get(\"/users\");');\nconsole.log(p.calls('fetch'));">Copiar</button><code>import parse from 'codecaio';
+
+const p = parse('fetch(\"/ping\"); axios.get(\"/users\");');
+console.log(p.calls('fetch'));</code></pre>
+
+          <h3>3) Extrair imports/exports</h3>
+          <pre><button class="btn copy" data-copy="import parse from 'codecaio';\n\nconst code = `import x, { y as z } from 'lib';\\nexport default function(){}`;\nconst p = parse(code);\nconsole.log(p.imports());\nconsole.log(p.exports());">Copiar</button><code>import parse from 'codecaio';
+
+const code = `import x, { y as z } from 'lib';
+export default function(){}`;
+const p = parse(code);
+console.log(p.imports());
+console.log(p.exports());</code></pre>
+        </section>
+
+        <section id="limitacoes" class="section">
+          <h2>Limitações</h2>
+          <ul>
+            <li><strong>APIs suportadas:</strong> detecta apenas <span class="sig">fetch</span> e <span class="sig">axios</span> (métodos comuns).</li>
+            <li><strong>URL dinâmica:</strong> expressões complexas viram string gerada (pode ficar “barulhenta”).</li>
+            <li><strong>Segredos:</strong> a detecção de <span class="sig">keys()</span> pode ter falsos positivos (e também falsos negativos).</li>
+            <li><strong>vars():</strong> retorna linhas em texto, não um AST estruturado (ideal para auditoria rápida).</li>
+          </ul>
+        </section>
+
+        <section id="faq" class="section">
+          <h2>FAQ</h2>
+          <h3>Funciona com TypeScript?</h3>
+          <p>O parsing habilita o plugin <span class="sig">typescript</span>, então muitos trechos TS são aceitos.</p>
+
+          <h3>Preciso chamar <span class="sig">parse()</span> manualmente?</h3>
+          <p>Não. O parse do AST acontece automaticamente quando você chama métodos que precisam da AST.</p>
+
+          <h3>Como faço para “buscar” pelo método certo?</h3>
+          <p>Use o campo de busca no topo. Ele filtra os métodos da seção de API e também ajuda a navegar.</p>
+
+          <div class="footer">
+            <div>
+              Dica: use <span class="kbd">g</span> <span class="kbd">a</span> para ir direto à API e <span class="kbd">g</span> <span class="kbd">h</span> para o início.
+            </div>
+          </div>
+        </section>
+      </article>
+    </div>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const themeBtn = document.getElementById("theme");
+        const q = document.getElementById("q");
+        const sidebar = document.getElementById("sidebar");
+        const toggleNav = document.getElementById("toggleNav");
+        const methods = Array.from(document.querySelectorAll(".method"));
+
+        function prefersLight() {
+          return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        }
+
+        function applyTheme(theme) {
+          root.setAttribute("data-theme", theme);
+          localStorage.setItem("codecaio-docs-theme", theme);
+        }
+
+        function initTheme() {
+          const stored = localStorage.getItem("codecaio-docs-theme");
+          if (stored === "light" || stored === "dark") return applyTheme(stored);
+          applyTheme(prefersLight() ? "light" : "dark");
+        }
+
+        function toggleTheme() {
+          const current = root.getAttribute("data-theme") || "dark";
+          applyTheme(current === "dark" ? "light" : "dark");
+        }
+
+        function setNavVisible(visible) {
+          sidebar.classList.toggle("hidden", !visible);
+          toggleNav.setAttribute("aria-expanded", String(visible));
+        }
+
+        function filterMethods(query) {
+          const text = (query || "").trim().toLowerCase();
+          if (!text) {
+            methods.forEach((m) => m.classList.remove("hidden"));
+            return;
+          }
+
+          methods.forEach((m) => {
+            const k = (m.getAttribute("data-keywords") || "").toLowerCase();
+            const content = m.innerText.toLowerCase();
+            const ok = k.includes(text) || content.includes(text);
+            m.classList.toggle("hidden", !ok);
+          });
+        }
+
+        function setupCopyButtons() {
+          document.querySelectorAll("[data-copy]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const value = btn.getAttribute("data-copy") || "";
+              try {
+                await navigator.clipboard.writeText(value);
+                const old = btn.textContent;
+                btn.textContent = "Copiado";
+                setTimeout(() => (btn.textContent = old), 900);
+              } catch {
+                const old = btn.textContent;
+                btn.textContent = "Falhou";
+                setTimeout(() => (btn.textContent = old), 900);
+              }
+            });
+          });
+        }
+
+        function setupShortcuts() {
+          let gPending = false;
+          window.addEventListener("keydown", (e) => {
+            const tag = (e.target && e.target.tagName) || "";
+            const isInput = tag === "INPUT" || tag === "TEXTAREA";
+            if (isInput) return;
+
+            if (e.key === "/") {
+              e.preventDefault();
+              q.focus();
+              return;
+            }
+
+            if (e.key.toLowerCase() === "g") {
+              gPending = true;
+              setTimeout(() => (gPending = false), 800);
+              return;
+            }
+
+            if (!gPending) return;
+            const k = e.key.toLowerCase();
+            gPending = false;
+
+            if (k === "h") location.hash = "#top";
+            if (k === "a") location.hash = "#api";
+          });
+        }
+
+        initTheme();
+        themeBtn.addEventListener("click", toggleTheme);
+        q.addEventListener("input", () => filterMethods(q.value));
+        toggleNav.addEventListener("click", () => {
+          const visible = !sidebar.classList.contains("hidden");
+          setNavVisible(!visible);
+        });
+
+        setupCopyButtons();
+        setupShortcuts();
+
+        // Em telas pequenas, começa com o sumário visível para facilitar.
+        if (window.matchMedia && window.matchMedia("(max-width: 980px)").matches) {
+          setNavVisible(true);
+        }
+      })();
+    </script>
+  </body>
+</html>
